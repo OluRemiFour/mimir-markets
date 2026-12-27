@@ -62,3 +62,34 @@ export function decodeHash32Hex(value: string, field = "hash"): Buffer {
   }
   return Buffer.from(normalized, "hex");
 }
+
+/**
+ * Version of the canonical draft digest format. Bump when the canonical
+ * serialization or normalization rules change; old digests can still be
+ * verified by recomputing with the version that produced them.
+ */
+export const CANONICAL_DRAFT_DIGEST_VERSION = 1;
+
+/**
+ * Canonical digest of a market draft's approval-relevant fields.
+ * Keys are sorted and values are JSON-encoded so the same draft always
+ * hashes identically regardless of object key insertion order.
+ *
+ * Draft wording is Unicode-NFC-normalized before hashing so visually
+ * identical wording (composed vs. decomposed forms) yields a single digest.
+ */
+export function canonicalDraftDigestHex(draft: {
+  wording: string;
+  sourceCommitment: string;
+  stake: string;
+  deadline: string;
+}): string {
+  const canonical = JSON.stringify({
+    deadline: draft.deadline,
+    sourceCommitment: draft.sourceCommitment,
+    stake: draft.stake,
+    version: CANONICAL_DRAFT_DIGEST_VERSION,
+    wording: draft.wording.normalize("NFC"),
+  });
+  return sha256Hex(canonical);
+}
